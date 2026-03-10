@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ABOG Oral Exam Simulator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,serif;background:#fff;color:#111827}
+button,textarea,input{font-family:Georgia,serif;cursor:pointer}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#e5e7eb;border-radius:3px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes dot{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const TOPICS = [
+  // ── OBSTETRICS ──────────────────────────────────────────────────────────────
+  {id:"sepsis",cat:"Obstetrics",title:"Sepsis in Pregnancy",
+   vignette:"A 26-year-old G1P0 at 20 weeks presents to triage with fever of 39.4°C, HR 122, BP 86/54, and RR 24. She has had dysuria and flank pain for 3 days. Her urine dipstick shows large leukocytes and nitrites. Despite 2L of IV crystalloid her BP remains 84/50.",
+   question:"What is your diagnosis and what are your immediate management priorities?",
+   content:"Sepsis: dysregulated inflammatory response with identified infection source. SIRS: temp >38 or <36°C, HR>90, WBC>12000 or <4000, RR>20. Severe sepsis: end-organ dysfunction or lactate >4 mM/L. Septic shock: hypotension despite 30 mL/kg crystalloid. Common antenatal sources: pyelonephritis, septic abortion, intra-amniotic infection, pneumonia. Goals: MAP >65, UO >0.5 mL/kg/hr within 6 hrs. Broad-spectrum IV antibiotics immediately. Vasopressors if hypotension persists. Glucose 120-150. MFM/NICU involvement; fetal monitoring if viable."},
+
+  {id:"acute_cardiac",cat:"Obstetrics",title:"Acute Cardiovascular Disease in Pregnancy",
+   vignette:"A 32-year-old G2P1 at 28 weeks with a history of repaired atrial septal defect presents to triage with 3 days of worsening dyspnea, palpitations, and bilateral leg swelling. HR is 118 and irregular. BP is 100/70. O2 sat is 93% on room air. ECG shows atrial fibrillation.",
+   question:"How do you evaluate and manage her?",
+   content:"Cardiovascular disease: leading cause of maternal mortality, 26.5% of US pregnancy-related deaths. 4% of US pregnancies affected; incidence rising. Risk factors: non-Hispanic Black race, age >40, hypertensive disorders, pre-pregnancy obesity. Symptoms: chest discomfort, palpitations, dyspnea, fluid retention. Women more likely to have atypical symptoms (fatigue, nausea). Workup: BNP, troponin I/T, high-sensitivity troponin; ECG; CXR; echo; stress test; CT; MRI; Holter monitoring. Causes in pregnancy: aortic aneurysm, arrhythmia, cardiomyopathy, MI, cardiac arrest. Peripartum cardiomyopathy (PPCM): develops last month of pregnancy through 5 months postpartum; EF <45%; treat with diuretics, beta-blockers, ACE inhibitors (postpartum). Atrial fibrillation: rate control with beta-blockers; anticoagulation with LMWH in pregnancy. SCAD (spontaneous coronary artery dissection): most common cause of ACS in pregnancy; conservative therapy preferred over PCI (propagation risk). Cardiac arrest in pregnancy: early intubation, displace uterus left, perimortem cesarean at 4 minutes if no ROSC. Multidisciplinary cardio-obstetric team essential."},
+
+  {id:"rsv",cat:"Obstetrics",title:"RSV Vaccination in Pregnancy",
+   vignette:"A 31-year-old G2P1 presents for her 34-week prenatal visit in October. Her first child was hospitalized at 6 weeks of age for RSV bronchiolitis. She asks what she can do to protect this baby.",
+   question:"What do you recommend for RSV prevention for her and her newborn?",
+   content:"RSV: leading cause of infant hospitalization in US (2-3%), highest risk under 6 months. RSVpreF vaccine Abrysvo (Pfizer) recommended once at 32-36 6/7 weeks, seasonally Sept-Jan. NOT Arexvy (GSK) not approved in pregnancy. No repeat dose in subsequent pregnancy. Infant gets nirsevimab (Beyfortus) if mother not vaccinated. Either maternal vaccine OR infant nirsevimab, both not needed for most. Reduces RSV lower RTI >50% through 180 days. Can co-administer with Tdap, flu, COVID vaccines."},
+
+  {id:"parvovirus",cat:"Obstetrics",title:"Parvovirus B19 in Pregnancy",
+   vignette:"A 29-year-old G1P0 at 17 weeks calls your office. Her 4-year-old was sent home from daycare with a bright red rash on both cheeks consistent with fifth disease. The patient has no rash or symptoms herself.",
+   question:"What is her risk and what testing do you recommend?",
+   content:"Parvovirus B19 causes erythema infectiosum (fifth disease). Secondary attack rate up to 50% in susceptible household contacts. Maternal infection often mild or asymptomatic. Test: IgM or 4-fold IgG rise; if both negative consider B19 DNA PCR. Fetal diagnosis: PCR on amniotic fluid. Maternal-fetal transmission 17-33%. Fetal: profound anemia, hydrops fetalis. Fetal death risk 8-17% at 9-20 weeks; 2-6% after 20 weeks. MCA peak systolic velocity (PSV) screens for fetal anemia — MCA PSV >1.5 MoM indicates fetal anemia. Weekly ultrasound surveillance for 8 weeks after exposure. Hydrops: intrauterine intravascular transfusion. No antiviral treatment for mother; no vaccine available."},
+
+  {id:"pertussis",cat:"Obstetrics",title:"Pertussis Prophylaxis in Pregnancy",
+   vignette:"A 27-year-old G1P0 presents at 28 weeks for a routine prenatal visit. She received her childhood DTaP series and a Td booster at age 16. Her husband has never received a Tdap. She asks whether she needs any vaccines.",
+   question:"What is your recommendation regarding pertussis protection for her and her newborn?",
+   content:"Pertussis from Bordetella pertussis. Infants: paroxysmal cough, apnea. 50% of infected infants hospitalized; mortality 1%. Infants cannot start DTaP until 2 months. Optimal timing: 27-36 weeks (earlier preferred). Tdap safe any gestational age. If not given in pregnancy: give immediately postpartum. All household contacts without prior Tdap should receive it at least 2 weeks before infant contact. Repeat Tdap each pregnancy."},
+
+  {id:"eclampsia",cat:"Obstetrics",title:"Postpartum Eclampsia",
+   vignette:"A 23-year-old G1P1 is brought to the ED by her husband on POD 4 after an uncomplicated vaginal delivery. She had a witnessed tonic-clonic seizure at home. BP on arrival is 174/110. All prenatal BPs were normal.",
+   question:"What is your diagnosis and how do you manage her immediately?",
+   content:"Eclampsia: preeclampsia-related new-onset tonic-clonic seizures. Postpartum eclampsia: 10-44% of all eclampsia cases, most within 1 week of delivery. Differential: hypertensive encephalopathy, CVA, cerebral venous thrombosis, infection, metabolic, drug intoxication. Headache most common prodromal symptom. Only 1/3 of postpartum eclampsia patients seek care after discharge. Classic MRI: PRES. Treatment: magnesium sulfate immediately, continue 24-48 hrs after last seizure. Follow up 3-10 days post-discharge."},
+
+  {id:"preeclampsia_term",cat:"Obstetrics",title:"Evaluation of Preeclampsia at Term",
+   vignette:"A 37-year-old G3P2 at 38 weeks presents with a severe headache for 6 hours and \"spots\" in her vision. BP on arrival is 158/106. Her prenatal labs have been normal. Urine dip shows 2+ protein.",
+   question:"How do you diagnose and manage her?",
+   content:"Preeclampsia: BP ≥140/90 on 2 occasions ≥4 hours apart. Severe range: SBP ≥160 or DBP ≥110 — confirmable after 15 minutes to expedite antihypertensive therapy. Severe hypertension risks: hemorrhagic stroke, placental abruption, maternal and fetal death. Optimal BP measurement: seated, legs uncrossed, arm at heart level. Labs supportive: proteinuria ≥300 mg/24hr, thrombocytopenia, renal insufficiency, elevated liver enzymes. Pulmonary edema or cerebral/visual symptoms also supportive. Preeclampsia with severe features at term: admit and deliver. Antihypertensive agents: IV labetalol, IV hydralazine, or PO nifedipine for acute severe HTN. Magnesium sulfate for seizure prophylaxis in severe features. No fetal benefit to expectant management at term."},
+
+  {id:"pph",cat:"Obstetrics",title:"Postpartum Hemorrhage from Atony",
+   vignette:"A 35-year-old G4P4 delivers vaginally after oxytocin augmentation. The placenta delivers at 12 minutes. The uterus is soft and globular. Estimated blood loss is 1100 mL and rising. BP is 92/60.",
+   question:"What is your diagnosis and what are your first steps?",
+   content:"PPH: cumulative blood loss 1000 mL with hypovolemia in first 24 hrs. Atony most common cause. Active third stage: oxytocin, uterine massage, controlled cord traction. Steps: empty bladder, bimanual exam, fundal massage, evacuate clots. Uterotonics: oxytocin IV; methylergonovine 0.2 mg IM (avoid HTN); carboprost 0.25 mg IM q15 min up to 8 doses (avoid asthma); misoprostol if both asthma AND HTN. Tranexamic acid 1g IV when medical therapy fails. Tamponade: Bakri, Foley, ebb, Jada balloons. Embolization if stable. Laparotomy: O'Leary stitch, B-Lynch, Cho. Hysterectomy last resort."},
+
+  {id:"blood_transfusion",cat:"Obstetrics",title:"Blood Transfusion in Obstetric Patients",
+   vignette:"A 24-year-old G2P2 is POD 1 after a primary cesarean complicated by uterine atony. Her estimated blood loss was 2200 mL. Current Hgb is 5.8 g/dL with HR 118 and BP 88/60. She is a Jehovah's Witness and states she refuses blood transfusion.",
+   question:"How do you manage her blood loss and approach the transfusion refusal?",
+   content:"Blood transfusion indications: Hgb <7.0 g/dL; EBL ≥1500 mL with tachycardia or hypotension; hemorrhage with hypoperfusion (oliguria, lactic acidosis). Platelet transfusion: platelets <50,000/µL with active bleeding or planned surgery. Fibrinogen replacement: <200 mg/dL in obstetric patient with bleeding. Massive transfusion: ≥4 units pRBC in 1 hour with ongoing bleeding, or ≥10 units in 24 hours. Fixed ratio transfusion: 1:1:1 pRBC:FFP:platelets. Tranexamic acid: 1g IV within 3 hours of PPH. Under-transfusion more dangerous than over-transfusion in hemorrhage. Patient autonomy: competent adult patients may refuse transfusion; document informed refusal; explore cell salvage, IV iron, erythropoietin, Volume expanders as alternatives. Court order NOT appropriate for competent adults. Advance directive must be honored even if unconscious."},
+
+  {id:"endometritis",cat:"Obstetrics",title:"Persistent Postpartum Endometritis",
+   vignette:"A 31-year-old G2P2 is POD 5 after a primary cesarean. She has had daily fever of 38.4-38.9°C despite 72 hours of IV gentamicin and clindamycin. WBC is 18,200. CT pelvis shows no abscess and no retained products.",
+   question:"What is your differential and what do you do next?",
+   content:"Postpartum endometritis: up to 3% vaginal, up to 27% cesarean. Initial: IV gentamicin plus clindamycin. Persistent = temp >38°C after 48 hrs. Differential: infected hematoma, pelvic abscess, retained products, pyelonephritis, appendicitis. Atypical organisms: Mycoplasma, Ureaplasma, Clostridium perfringens. Constitutional improvement but persistent fever: consider septic pelvic thrombophlebitis (SPT), anticoagulate with LMWH/UFH. Group A Strep: rapid onset, toxic shock, necrotizing fasciitis, aggressive surgical debridement."},
+
+  {id:"perineal",cat:"Obstetrics",title:"Postpartum Perineal Pain",
+   vignette:"A 20-year-old G1P1 calls your after-hours line on POD 8. She had a 4th-degree laceration repair after an operative vaginal delivery. She describes severe perineal pain, inability to sit, and wound dehiscence she noticed herself.",
+   question:"What do you tell her and what do you need to assess?",
+   content:"Routine perineal pain: analgesics, Sitz baths. Severe pain: suspect wound complications. After OASIS: 25% wound breakdown, 20% infection in first 6 weeks. Risk factors: operative delivery, midline episiotomy, high birthweight, primiparity. Infected repair: erythema, edema, purulent drainage, leukocytosis, antibiotics plus I&D plus debridement. Hematoma: small observe; large drain and pack; failure surgical exploration. Granulation tissue: silver nitrate, topical estrogen, excision. Necrotizing fasciitis: urgent antibiotics plus debridement."},
+
+  {id:"tolac",cat:"Obstetrics",title:"Trial of Labor After Cesarean (TOLAC)",
+   vignette:"A 34-year-old G2P1 at 38 weeks presents for consultation. Her prior cesarean 3 years ago was for breech presentation, a non-recurring indication. Her current pregnancy has been uncomplicated. She strongly wants a vaginal delivery.",
+   question:"Is she a candidate for TOLAC and how do you counsel her?",
+   content:"TOLAC success 60-80%. Uterine rupture rare; up to 25% may require hysterectomy; neonatal neurologic injury/death 3-6%. Optimal candidate: single prior low transverse cesarean, success >60%, rupture risk 0.5-0.9%. Predictors of success: prior vaginal delivery/VBAC, spontaneous labor, non-recurring indication. Unknown scar NOT a contraindication. Poor candidates: classical/T/J scar, rupture risk 4-9%. No prostaglandins (increased rupture risk); transcervical Foley acceptable. Most common rupture sign: FHR change. Epidural does not mask rupture signs."},
+
+  {id:"cesarean_impacted",cat:"Obstetrics",title:"Cesarean with Deeply Impacted Fetal Head",
+   vignette:"You are performing a primary cesarean for arrest of descent. The patient is a 26-year-old G1P0 at 41 weeks who pushed for 3 hours. After uterine incision, you cannot deliver the fetal head with standard pressure. The head is deeply wedged in the pelvis.",
+   question:"What techniques do you use and what complications must you anticipate?",
+   content:"Impacted fetal head (IFH): complicates 1.5% all cesareans, up to 25% emergent cesareans. Risk factors: fetal malposition (occiput posterior/transverse), prolonged second stage, failed operative vaginal delivery. Complications: maternal hemorrhage, hysterotomy extensions, bladder injury, neonatal hypoxia, traumatic injuries. Among most frequently litigated OB conditions. Occiput posterior: larger occipitofrontal diameter (11.5 cm) vs. suboccipitobregmatic (9.5 cm) in OA. Delivery techniques: Push method — vaginal hand elevates head from below (requires assistant). Pull method — operator grasps and extracts from above. Reverse breech extraction — grasp feet, deliver as breech. Head-first techniques preferred to avoid excessive traction on neck. Extend uterine incision (J or T) if needed. Bladder injury risk: always inspect after delivery. Document technique used. Neonatal team present for potential resuscitation."},
+
+  {id:"stillbirth",cat:"Obstetrics",title:"Stillbirth Evaluation",
+   vignette:"A 38-year-old G3P2 at 36 weeks presents reporting no fetal movement for 36 hours. Ultrasound confirms intrauterine fetal demise. She has chronic hypertension and her last growth scan showed the fetus at the 8th percentile.",
+   question:"How do you proceed with the evaluation of this stillbirth?",
+   content:"Stillbirth: fetal death 20 weeks or more; about 1 in 160 US pregnancies. Most useful: placental pathology (confirms 64.6%) and fetal autopsy (excludes 42.4%). Chromosomal microarray preferred over karyotype (87.4% vs 70.5% yield; works on nonviable tissue). Add fetal-maternal hemorrhage screening if FGR or maternal HTN. Bereavement care must be individualized."},
+
+  {id:"breech",cat:"Obstetrics",title:"Singleton Breech Presentation",
+   vignette:"A 25-year-old G1P0 at 37 weeks is found on ultrasound to have a frank breech presentation. She asks about her options.",
+   question:"How do you counsel her and what do you recommend?",
+   content:"3-4% of term pregnancies breech. Recommend ECV at term. ECV success: 35-86% average 58%. Requirements: 37 weeks or more, no concerns precluding vaginal delivery. Use tocolytic plus or minus regional anesthesia to improve success. NST before and after. RhIG for Rh-negative. Vaginal breech criteria: 37 weeks or more, EFW 2500-4000g, frank/complete breech, adequate pelvis, normal AFI, non-hyperextended neck. Risks: cord compression, head entrapment. Avoid induction."},
+
+  {id:"stis",cat:"Obstetrics",title:"STIs in Pregnancy",
+   vignette:"A 17-year-old G1P0 presents at 10 weeks for her first prenatal visit. She is asymptomatic. NAAT results return positive for both Chlamydia trachomatis and Neisseria gonorrhoeae.",
+   question:"How do you manage these findings?",
+   content:"CHLAMYDIA: Screen all pregnant patients under 25 at first visit; rescreen third trimester if under 25 or high risk. Treatment: azithromycin 1g x1, doxycycline contraindicated 2nd/3rd trimester. Test-of-cure at 4 weeks. GONORRHEA: Same screening schedule. Treatment: ceftriaxone 500 mg IM x1. No test-of-cure for uncomplicated gonorrhea. Retest 3 months. TRICHOMONAS: Associated with PROM, PTB, low birthweight but treatment does NOT prevent these outcomes. Treatment: metronidazole 2g single dose."},
+
+  {id:"toxo",cat:"Obstetrics",title:"Toxoplasmosis in Pregnancy",
+   vignette:"A 24-year-old G1P0 at 14 weeks presents concerned about toxoplasmosis. She owns indoor/outdoor cats and recently gardened. She has no symptoms.",
+   question:"How do you counsel her about her risk, and do you recommend screening?",
+   content:"Toxoplasma gondii: intracellular protozoan. Transmission: fecal-oral via uncooked meat, contaminated soil/water/produce, cat feces. Congenital toxoplasmosis: neurological or ocular disease, blindness. Diagnosis: IgM or IgG seroconversion; IgG avidity helps time infection. Universal screening NOT recommended in low-prevalence countries. 1st trimester infection: most severe sequelae. Confirm congenital: amniocentesis PCR. Treatment: pyrimethamine plus sulfadiazine plus folinic acid."},
+
+  {id:"downs",cat:"Obstetrics",title:"Ultrasound Markers for Down Syndrome",
+   vignette:"A 29-year-old G1P0 at 13 weeks presents for her first trimester screen. Nuchal translucency measures 3.2 mm. The sonographer notes an absent nasal bone. Combined first trimester screen risk is 1 in 45 for trisomy 21.",
+   question:"How do you interpret these findings and counsel this patient?",
+   content:"Down syndrome (trisomy 21): most common chromosomal disorder; about 1 in 700 births. NT detection rate 64-70%. Absent/hypoplastic nasal bone: 62-70% of Down syndrome fetuses; only 1% of normal. Second trimester soft markers low LR: echogenic intracardiac focus, pyelectasis, short femur. High LR: echogenic bowel, thickened nuchal fold, ventriculomegaly. Isolated increased nuchal fold: LR 11-18, >99% specificity. US alone does NOT diagnose or exclude. Cell-free DNA: 99% detection rate. Offer CVS or amniocentesis when screen positive."},
+
+  {id:"icp",cat:"Obstetrics",title:"Intrahepatic Cholestasis of Pregnancy",
+   vignette:"A 34-year-old G2P1 at 33 weeks presents with a 2-week history of intense itching of her palms and soles, worse at night. She has no rash. LFTs show ALT 98 U/L. Total serum bile acids are 48 µmol/L.",
+   question:"What is your diagnosis, management, and delivery plan?",
+   content:"Intrahepatic cholestasis of pregnancy (ICP): most common pregnancy-specific liver disease. Incidence: 0.32% predominantly White to 5.6% predominantly Latina populations. Risk factors: multifetal gestation, personal/family history of ICP, IVF, cholelithiasis, advanced maternal age, Hepatitis C, winter months. Pathophysiology: stagnation of bile flow, bile salt accumulation in hepatocytes, bile acids toxic to fetus across placenta. Fetal risks: preterm delivery, non-reassuring fetal status, meconium-staining, RDS, stillbirth — linear relationship between bile acid level and fetal complications. Classic presentation: third trimester, pruritus of palms/soles worse at night, no rash, excoriations; dark urine, pale stools, rarely jaundice. Diagnosis: elevated total serum bile acids without alternative diagnosis. Severe cholestasis: bile acids >40 µmol/L; markedly increased stillbirth risk above 100 µmol/L. Liver enzymes may be elevated but not required for diagnosis. Treatment: ursodeoxycholic acid (UDCA) — reduces bile acids, liver indices, pruritus; associated with reduced stillbirth when combined with preterm birth. Delivery: at 36-37 weeks for severe ICP (bile acids ≥100 µmol/L); 36-39 weeks based on severity. Antenatal surveillance: serum bile acids and LFTs. Recurrence in subsequent pregnancies: 45-70%."},
+
+  {id:"afe",cat:"Obstetrics",title:"Amniotic Fluid Embolism",
+   vignette:"A 38-year-old G3P2 is laboring at 39 weeks with oxytocin augmentation. Suddenly she becomes agitated and then loses consciousness. O2 sat drops to 78%. HR is 140 and BP is 60/30. The fetal tracing shows severe variable decelerations.",
+   question:"What is your diagnosis and how do you respond in the next 5 minutes?",
+   content:"Amniotic fluid embolism (AFE): uncommon, catastrophic obstetric emergency. Frequency 2-7 per 100,000 births; mortality up to 60%. Responsible for 10-15% of maternal deaths in developed countries. Neonatal mortality if AFE before delivery: 10-50%. Pathophysiology: amniotic fluid entry into maternal circulation activates inflammatory mediators causing anaphylactoid response. Timing: most commonly during labor/delivery or immediate postpartum; reported up to 48 hours postpartum. Classic presentation: sudden cardiorespiratory collapse in laboring or recently delivered woman. Can also present as acute severe consumptive coagulopathy without cardiorespiratory symptoms. Risk factors: advanced maternal age, multiparity, preeclampsia, eclampsia, diabetes, polyhydramnios, precipitous labor, induction of labor, placental abruption, cervical laceration, uterine rupture. Three phases: Phase 1 — pulmonary/systemic hypertension, severe pulmonary vasoconstriction, respiratory distress, hypoxemia, altered mental status, hemodynamic collapse. Phase 2 — decreased SVR, decreased left ventricular stroke work. Phase 3 — lung injury and DIC. Management: immediate multidisciplinary response (anesthesia, respiratory therapy, critical care, MFM). Activate massive transfusion protocol. Prepare OR, interventional radiology, ICU. ABG, serial CBC, coagulation studies to guide resuscitation. Perimortem cesarean if no ROSC by 4 minutes. No specific antidote; supportive care."},
+
+  {id:"nonimmune_hydrops",cat:"Obstetrics",title:"Nonimmune Hydrops Fetalis",
+   vignette:"A 29-year-old G1P0 at 25 weeks is referred for a level II ultrasound showing fetal ascites and bilateral pleural effusions. Her indirect Coombs test is negative. She had a mild febrile illness with a rash 6 weeks ago.",
+   question:"What is nonimmune hydrops fetalis, and how do you evaluate this patient?",
+   content:"Nonimmune hydrops fetalis (NHF): excessive fluid in 2 or more fetal compartments (skin edema, pleural effusion, pericardial effusion, or ascites) without red cell alloimmunization. NHF accounts for 90% of hydrops; occurs 1/1,700-1/3,000 pregnancies. Pathophysiology: increased hydrostatic capillary pressure (CHF, raised intrathoracic pressure), decreased plasma oncotic pressure (inborn errors of metabolism, GI disorders), lymphatic obstruction (chromosomal abnormalities), peripheral capillary damage (infection). Diagnosis achieved in ~85% of cases with thorough evaluation. Cardiovascular etiologies most common and highest mortality. Etiologies also include: twin-twin transfusion syndrome, parvovirus B19, alpha-thalassemia, chromosomal abnormalities, pulmonary lesions (CCAM, sequestration), cardiac arrhythmias. Evaluation: rule out alloimmunization; detailed maternal/family history; Kleihauer-Betke for fetomaternal hemorrhage; parvovirus B19 serology; parental hemoglobinopathy screening (especially alpha-thalassemia); detailed fetal ultrasound and echocardiography; amniocentesis for chromosomal microarray and infection PCR. MRI if anatomy unclear. Management: treat underlying cause if possible (e.g., IVT for parvovirus anemia, laser for TTTS). Prognosis depends on etiology; idiopathic carries high mortality."},
+
+  {id:"vasa_previa",cat:"Obstetrics",title:"Antepartum Management of Vasa Previa",
+   vignette:"A 27-year-old G2P1 with a dichorionic-diamniotic twin pregnancy at 22 weeks undergoes a routine anatomy scan. The sonographer notes two vessels crossing over the internal cervical os. Color Doppler confirms fetal heart rate pulsations.",
+   question:"What is your diagnosis and how do you manage this pregnancy?",
+   content:"Vasa previa: fetal blood vessels unprotected by umbilical cord or placenta run through amniotic membranes and traverse the cervical os. Type I: velamentous cord insertion. Type II: succenturiate or multilobed placenta. Frequency: 1 in 1,500-5,000 pregnancies. Risk: fetal hemorrhage, exsanguination, or death with vessel rupture (spontaneous or AROM). Associated conditions: low-lying placenta, multi-fetal gestation, IVF, accessory placental lobe. Diagnosis: grayscale US with color Doppler; arterial vessel visualized over cervix with fetal HR pulsations. Antenatal diagnosis improves outcomes dramatically vs. intrapartum diagnosis. Screening algorithm: document placental location and cord insertion at mid-trimester scan; follow-up US at 32 weeks if previa or low-lying placenta; TVU with color Doppler even if previa resolved. Specificity 99% when suspected on antenatal US. Management: pelvic rest; hospitalization (improves intact survival); antenatal corticosteroids; scheduled cesarean delivery at 34-35 weeks. Do NOT perform amniotomy — vessel rupture causes rapid fetal exsanguination. If vasa previa ruptures intrapartum: emergency cesarean. Neonatal blood volume is only ~80 mL/kg — even small fetal blood loss is catastrophic."},
+
+  {id:"abo_incompatibility",cat:"Obstetrics",title:"Pregnancy with ABO Incompatibility",
+   vignette:"A 28-year-old G3P2 with type O blood delivers a term infant at 38 weeks. The infant is noted to have significant jaundice at 18 hours of life. The newborn's blood type is A positive. Direct Coombs test is weakly positive.",
+   question:"How do you counsel the family and what is the significance of this finding?",
+   content:"ABO incompatibility: most common maternal-fetal blood group incompatibility; most common cause of hemolytic disease of the newborn (HDN). Occurrence: 0.5-1% of newborns. More a neonatal than fetal disease; frequently milder in severity but unpredictable pregnancy to pregnancy. More common with neonatal type A blood; higher incidence in African and Latin American ethnicity. Presentation: neonatal jaundice from Coombs-positive hemolytic anemia. Unlike Rh sensitization, clinically important neonatal anemia is infrequent with ABO. Major issue: jaundice (hyperbilirubinemia). Reasons intrauterine hemolysis is rare: less well-developed A/B antigens on fetal RBCs; ubiquitous distribution of A/B antigens in other tissues reduces antibodies available to bind fetal RBCs; naturally occurring anti-A/anti-B antibodies are IgM and do NOT cross placenta (unlike IgG); IgG antibodies to ABO develop after sensitization. No antenatal surveillance needed in subsequent pregnancies (unlike Rh). Management: neonatal phototherapy for jaundice; rarely exchange transfusion. No antenatal intervention required. Contrast with Rh: Rh sensitization causes progressive intrauterine fetal anemia and hydrops; ABO does not."},
+
+  {id:"varicella_preg",cat:"Obstetrics",title:"Varicella Infection in the Third Trimester",
+   vignette:"A 22-year-old G1P0 at 32 weeks with no documented varicella immunity calls your office. She was exposed to a child with chickenpox 2 days ago. She has no rash yet.",
+   question:"How do you manage this exposure and what risks must you counsel her about?",
+   content:"Varicella (herpes virus): highly contagious; significant maternal and neonatal morbidity in pregnancy. Maternal symptoms: prodrome of fever, headache, malaise; then pruritus and maculopapular rash becoming vesicular then crusting. Immunization status: document varicella immunity early in pregnancy (history of infection or vaccination). If exposure without documented immunity: check varicella IgG serology. If serology negative: VZIG or VariZIG within 10 days of exposure, ideally within 96 hours (reduces risk of maternal infection and morbidity). Oral antivirals (acyclovir, valacyclovir, famciclovir) within 72 hours of symptom onset reduce severity and complication risk. Pneumonia: occurs in 10-20% of infected pregnant women; hospitalize; IV antiviral therapy required. Varicella vaccine: contraindicated in pregnancy (live attenuated). Postpartum vaccination if not immune. Congenital varicella syndrome: 1st/2nd trimester infection; limb hypoplasia, skin scarring, eye defects, CNS abnormalities; risk 0.4-2%. Neonatal varicella: maternal infection 5 days before to 2 days after delivery is most dangerous — infant lacks maternal antibodies; can be fatal. Give VZIG to neonate; IV acyclovir if disease develops. Third trimester maternal infection: increased risk of pneumonia and respiratory failure in mother; preterm labor risk."},
+
+  {id:"neonatal_enceph",cat:"Obstetrics",title:"Neonatal Encephalopathy and Cerebral Palsy",
+   vignette:"You are counseled about a term infant born after a prolonged second stage and emergency cesarean for non-reassuring fetal status. APGARs were 1 and 4. The infant is now in the NICU with seizures and poor tone. The family asks whether the delivery caused this outcome.",
+   question:"How do you counsel the family and what do you document?",
+   content:"Neonatal encephalopathy (NE): clinical syndrome of neurologic dysfunction in first days of life in neonates ≥35 weeks gestation. Characterized by: decreased consciousness or seizures, respiratory difficulty, depressed muscle tone. Incidence: 3 per 1,000 live births — unchanged despite widespread EFM use. Cerebral palsy (CP): non-degenerative motor disorder originating in early development from cerebral abnormality; diagnosed in first 5 years of life. Incidence: 2 per 1,000 live births. Prematurity: leading risk factor for CP. Intra-amniotic infection: associated with increased CP risk. NE and CP can be causally linked OR related to unrelated etiologies. Most cases of CP in term infants are NOT caused by acute intrapartum events. Markers suggesting acute intrapartum event: metabolic acidosis on cord gas (pH <7.0, BD >12 mmol/L); Apgar ≤3 beyond 5 minutes; early neonatal seizures; multiorgan dysfunction. Reliable tools correlating intrapartum events with long-term neurologic outcomes are still lacking. Therapeutic hypothermia (cooling): standard of care for moderate-severe NE diagnosed within 6 hours; 33-34°C for 72 hours; reduces death and disability. Documentation: must be complete, contemporaneous, and factual. Avoid speculation. Multidisciplinary team required for counseling."},
+
+  {id:"placenta_accreta",cat:"Obstetrics",title:"Management of Placenta Accreta at Delivery",
+   vignette:"A 35-year-old G4P3 at 20 weeks is referred for a low-lying placenta. She has had three prior cesarean deliveries. Ultrasound shows placenta previa with multiple vascular lacunae and loss of the retroplacental clear space.",
+   question:"How do you counsel this patient and plan her delivery?",
+   content:"Placenta accreta spectrum (PAS): pathologic placental adherence; includes accreta (superficial), increta (into myometrium), percreta (through serosa). Incidence: increased with cesarean rates — now 1 in 272 births. Risk: placenta previa + prior cesarean: 3% with 1 CS, up to 67% with 5 CS. Average delivery blood loss historically up to 5 liters; mortality up to 7%. Ultrasound diagnosis: placenta previa (most predictive — present >80% PAS); vascular lacunae; thinning myometrium; loss of retroplacental clear space; retroplacental myometrial thickness <1mm; increased serosa-bladder vascularity. MRI: reserved for ambiguous, high-risk, or high-suspicion cases. Delivery planning: deliver at ACOG/SMFM Level 3 or 4 facility with massive transfusion capacity. Multidisciplinary team: OB, anesthesia, NICU, gyn-onc, surgery, urology, interventional radiology, transfusion medicine. Recommended delivery: planned preterm cesarean-hysterectomy at 34–35 weeks 6 days with placenta left in situ. Conservative management (uterine preservation): limited to select cases; associated with significant hemorrhage risk. Counseling must include: blood transfusion, bladder/ureter injury, ICU admission, possible staged procedures."},
+
+  {id:"anemia_preg",cat:"Obstetrics",title:"Anemia in Pregnancy",
+   vignette:"A 28-year-old primigravida at 16 weeks presents for routine labs. CBC shows hemoglobin 9.8 g/dL, MCV 72 fL. She denies fatigue. She is vegetarian and takes prenatal vitamins without iron.",
+   question:"How do you evaluate and manage this patient?",
+   content:"Anemia in pregnancy: most common causes are iron deficiency and acute blood loss. Physiologic anemia: plasma volume expands more than red cell mass. Screening: CBC in first trimester and again at 24 0/7–28 6/7 weeks. Diagnostic thresholds (iron-supplemented population): First trimester: Hgb <11 g/dL or Hct <33%. Second trimester: Hgb <10.5 g/dL or Hct <32%. Third trimester: Hgb <11 g/dL or Hct <33%. Classification: Microcytic (low MCV): iron deficiency, thalassemia, anemia of chronic disease, sideroblastic. Normocytic: chronic disease, bone marrow suppression, renal/endocrine dysfunction, hemolysis, sickle cell, acute blood loss. Macrocytic: B12 or folate deficiency. Iron deficiency diagnosis: serum ferritin most sensitive/specific; <30 mcg/L confirms iron deficiency. Treatment: oral iron (150–200 mg elemental iron/day); IV iron (low-molecular-weight dextran or ferric carboxymaltose) for non-responders, intolerance, or severe cases. Hemoglobinopathy screening: offer to all patients at first visit; MCV <80 fL warrants Hgb electrophoresis. Folate/B12: macrocytic anemia requires level measurement; replace accordingly. Fetal implications: severe maternal anemia associated with preterm birth, low birth weight, poor neonatal outcomes."},
+
+  // ── GYNECOLOGY ───────────────────────────────────────────────────────────────
+  {id:"sec_amen",cat:"Gynecology",title:"Secondary Amenorrhea",
+   vignette:"A 22-year-old Division I runner presents with 7 months of amenorrhea. She runs 65 miles per week, has lost 14 lbs over the past year, and reports stress fractures in both tibias.",
+   question:"What is your differential and how do you evaluate her?",
+   content:"Secondary amenorrhea: no menses 3 months (regular) or 6 months (irregular). Differential: hypothalamic dysfunction, PCOS, hypothyroidism, pituitary adenoma, hyperprolactinemia, ovarian insufficiency, Asherman's. Evaluation: exclude pregnancy first. Then TSH and prolactin. Elevated prolactin, normal TSH: MRI pituitary. FSH elevated under 40 yo: investigate ovarian insufficiency. Low/normal FSH: chronic anovulation workup. Management: treat underlying cause; CHC or estrogen replacement."},
+
+  {id:"prim_amen",cat:"Gynecology",title:"Primary Amenorrhea in a Teenager",
+   vignette:"A 15-year-old presents for absence of menarche. She has Tanner IV breast development but no pubic or axillary hair. On examination the vagina ends in a blind pouch with no visible cervix. Pelvic ultrasound shows no uterus.",
+   question:"What is your differential and what is your next step?",
+   content:"Primary amenorrhea: no menarche by age 15. No breast + high FSH: hypergonadotropic hypogonadism, gonadal dysgenesis (Turner 45X, Swyer 46XY). No breast + low/normal FSH: hypogonadotropic hypogonadism, Kallmann, CNS tumor. Breast + no uterus: testosterone + karyotype; androgen insensitivity (46XY, elevated T) vs Mullerian agenesis (46XX, normal hormones). Treatment: estrogen replacement over 2 years for hypogonadism."},
+
+  {id:"rpl",cat:"Gynecology",title:"Recurrent Pregnancy Loss",
+   vignette:"A 36-year-old G3P0 presents after her third consecutive first-trimester loss, all confirmed on ultrasound, failing between 7 and 9 weeks. She has no prior live births and is otherwise healthy.",
+   question:"How do you evaluate her?",
+   content:"RPL: 2 or more confirmed losses. Categories: cytogenetic, antiphospholipid syndrome (APS), anatomic, hormonal/metabolic. NOT causal: inherited thrombophilia, MTHFR, luteal phase deficiency. APS (up to 20%): lupus anticoagulant, anticardiolipin IgG/IgM, anti-beta2-glycoprotein IgG/IgM. Retest in 12 weeks. Treatment: aspirin plus heparin; anticoagulate through 6 weeks postpartum. Anatomic: septate uterus most common, hysteroscopic resection. 70% eventually conceive with 70% live birth rate."},
+
+  {id:"vulvar",cat:"Gynecology",title:"Postmenopausal Vulvar Disorders",
+   vignette:"A 71-year-old postmenopausal woman presents with 3 years of severe vulvar pruritus worse at night. Exam shows white, atrophic, parchment-like plaques in a figure-of-eight distribution around the vulva and perianal area with ecchymosis from scratching.",
+   question:"What is your diagnosis and how do you treat her?",
+   content:"Lichen sclerosus: figure-of-eight plaques, cigarette-paper texture. Treat: topical clobetasol. SCC risk up to 5%. Raised lesions, persistent ulceration, or treatment failure: biopsy. Lichen planus: lacy reticulate plaques, may involve vagina and oral mucosa. First-line: topical steroids. Atrophic vulvitis: pallor, loss of rugation, petechiae. Treat: hormone therapy. Lichen simplex chronicus: itch-scratch cycle, lichenification. Paget's disease: red plaques with white islands, Wide Local Excision. VIN: HSIL (HPV) and DVIN (lichen-associated, higher malignant potential). First-line VIN: surgical excision."},
+
+  {id:"fistula",cat:"Gynecology",title:"Postoperative Urinary Fistulae",
+   vignette:"A 49-year-old presents 12 days after a total laparoscopic hysterectomy for fibroids. She reports continuous watery leakage from her vagina beginning on POD 6, soaking a pad every hour. She has no fever or pelvic pain.",
+   question:"How do you evaluate her?",
+   content:"Urinary tract injury: about 0.3% pelvic surgery. Cystoscopy after hysterectomy optimizes intraoperative detection. Fluid of uncertain origin: send creatinine, elevated above serum = urine. Tampon test for VVF: fill bladder with methylene blue, walk, blue on tampon = bladder-vaginal defect. If no blue staining but fistula suspected: phenazopyridine 200 mg PO, orange staining in 1-2 hrs = ureterovaginal fistula. Small VVF: Foley catheter drainage. Ureteral defect: stent placement. Surgical repair 3-4 months after injury."},
+
+  {id:"bv",cat:"Gynecology",title:"Recurrent Bacterial Vaginosis",
+   vignette:"A 28-year-old presents with her fourth episode of bacterial vaginosis in the past year. She completed full courses of oral metronidazole each time with initial resolution but recurrence within 4-6 weeks. She is in a monogamous relationship.",
+   question:"How do you approach this patient differently than her first episode?",
+   content:"BV: shift from Lactobacillus to Gardnerella and anaerobes. Amsel criteria (3 of 4): pH >4.5, thin watery discharge, >20% clue cells, positive whiff. Treatment: metronidazole or clindamycin (80-90% cure). Recurrence up to 60% by 12 months. Recurrent BV: 3 or more episodes per 12 months. Causes: reinfection, G. vaginalis biofilm. Suppressive: vaginal metronidazole 0.75% gel daily x10 days then twice weekly x16 weeks. Boric acid 600 mg vaginally BID x21 days after oral metronidazole x7 days."},
+
+  {id:"dc",cat:"Gynecology",title:"Perforation During a D&C",
+   vignette:"You are performing a sharp curettage for a 9-week missed abortion. As you advance the sharp curette posteriorly, you feel a sudden loss of resistance and the instrument travels well beyond the expected uterine depth.",
+   question:"What do you do immediately and what factors determine your next steps?",
+   content:"Uterine perforation: 0.3% premenopausal non-pregnant, 5% pregnant/postpartum. Risk factors: retroverted uterus, nulliparity, advanced gestational age, infection. Anterior = bladder risk, posterior = rectum risk, lateral = vascular injury. Sharp curette through uterine wall: high bowel injury risk. Fat/tissue retrieved: suspect intraabdominal injury, proceed to laparoscopy. Suction curette: even minimal cavity entry warrants laparoscopy and counsel about peritonitis signs."},
+
+  {id:"tubal",cat:"Gynecology",title:"Proximal Tubal Occlusion",
+   vignette:"A 32-year-old G0 with 18 months of unexplained infertility undergoes HSG. The radiologist reports bilateral proximal tubal occlusion with no peritoneal spill. She has regular cycles, normal ovarian reserve, and her partner has a normal semen analysis. No history of PID.",
+   question:"How do you interpret this finding and what do you recommend?",
+   content:"Tubal/peritoneal/adhesive disease = 40% of infertility. Tubal obstruction = reversible (spasm, mucus plugs); occlusion = permanent (PID fibrosis, endometriosis). PTO in up to 20% of HSGs. HSG: gold standard, high sensitivity. Transcervical cannulation by fluoroscopy can overcome obstruction. Confirmed occlusion: IVF is best treatment for fertility. Hydrosalpinges must be removed (salpingectomy preferred) before IVF. Live birth rate per cycle under 35: about 40%."},
+
+  {id:"vain",cat:"Gynecology",title:"Vaginal Squamous Intraepithelial Lesions (VaIN)",
+   vignette:"A 61-year-old who underwent total hysterectomy for CIN 3 nine years ago presents for a routine vaginal cuff Pap. She has had normal vault cytology for 8 years. Today's result returns as HSIL.",
+   question:"How do you manage this result?",
+   content:"VaIN: caused by HPV high-risk in 99% of VaIN 1 and 90-96% of VaIN 2/3. VaIN 1 = transient productive infection. VaIN 2/3 = precancerous with malignant potential. Post-hysterectomy for benign conditions with NO prior HSIL: no further screening. Management: HSIL/ASC-H/atypical glandular cells: vaginal colposcopy. HPV 16/18 positive: immediate colposcopy. Treatment VaIN 2/3: excision, CO2 laser ablation, 5% imiquimod, 5-FU, brachytherapy. Ablation risk: may miss invasive cancer."},
+
+  {id:"sui",cat:"Gynecology",title:"Surgical Management of Stress Urinary Incontinence",
+   vignette:"A 52-year-old G3P3 presents with 4 years of bothersome stress urinary incontinence. She leaks with coughing, sneezing, and during exercise. She completed 6 months of pelvic floor physical therapy without improvement and is requesting surgical correction.",
+   question:"How do you evaluate her before recommending surgery?",
+   content:"SUI: involuntary urine loss with increased intraabdominal pressure. Uncomplicated SUI (PVR <150, negative UA, positive stress test): NO urodynamics needed before surgery. Surgical categories: midurethral slings (TVT retropubic, TOT transobturator), retropubic urethropexy, artificial sphincters. TVT risks: bladder/vaginal perforation, vascular injury. TOT risks: pelvic pain, dyspareunia. Similar success rates. Autologous fascia slings for severe SUI with prior mesh complications. Burch: periurethral sutures to Cooper's ligament."},
+
+  {id:"endo_surg",cat:"Gynecology",title:"Surgical Management of Endometriosis",
+   vignette:"A 29-year-old G0 presents with 4 years of progressively worsening dysmenorrhea and dyspareunia. She has tried NSAIDs and two combined hormonal contraceptives without adequate pain control. Ultrasound shows a 4 cm left ovarian endometrioma.",
+   question:"How do you manage her?",
+   content:"Laparoscopy: gold standard for diagnosis. Excision or ablation significantly reduces pain vs laparoscopy alone, treat at time of diagnosis. Endometriomas: excise entire cyst wall; drainage/ablation NOT recommended (3x higher recurrence). Pain relief in most patients; recurrence 20% at 2 years, 40% at 10 years. LUNA: RCTs show NO pain decrease, NOT recommended. Presacral neurectomy: reduces severity (not frequency) of pelvic pain. DIE: involves uterosacral ligaments, rectovaginal septum, bowel, ureters, bladder; multidisciplinary approach required."},
+
+  {id:"migraine_contra",cat:"Gynecology",title:"Contraception for Patients with Migraines",
+   vignette:"A 29-year-old G0 with a 3-year history of migraines with visual aura presents for contraceptive counseling. She is currently using condoms. She has no other medical problems and does not smoke.",
+   question:"What contraceptive options do you recommend and why?",
+   content:"Migraine: headache 4-72 hours with nausea/vomiting/photophobia and ≥2 of: unilateral, pulsating, moderate-severe, worsened by activity. Aura: completely reversible focal neurological sensory event; precedes or accompanies headache; develops gradually; lasts ≤1 hour. 25% of migraineurs experience aura. Most common aura: visual (bright spot, visual loss, zigzag lines). Cerebral thromboembolism (CTE) risk — multiplicative with CHC, migraines, HTN, and tobacco. CTE risk per 100,000 women/year: healthy no CHC=6; migraine with aura no CHC=18; migraine with aura + CHC=30. CHC during pregnancy=34 (reference). Migraine WITH AURA: US MEC category 4 for CHC — AVOID combined estrogen-containing contraceptives. Safe options for migraine with aura: copper IUD (category 1), LNG-IUD (category 1), implant (category 1), DMPA (category 1), progestin-only pill (category 1). Migraine WITHOUT AURA: CHC is category 2 (advantages generally outweigh risks). Menstrual migraines (without aura): often improve with continuous CHC dosing (shortened/absent hormone-free interval). Individuals starting new hormonal contraceptive: notify provider if headaches worsen."},
+
+  {id:"dm_contra",cat:"Gynecology",title:"Contraception for Patients with Diabetes",
+   vignette:"A 33-year-old with Type 1 diabetes and mild nephropathy (GFR 68, microalbuminuria) presents for contraceptive counseling. Her HbA1c is 8.1%. She is currently using barrier methods and desires more reliable contraception.",
+   question:"What contraceptive options are safest and most effective for her?",
+   content:"Diabetes mellitus: independent risk factor for micro- and macrovascular disease; contraceptives that do not exacerbate these risks preferred. Unplanned pregnancy risk with poor glycemic control must be weighed against contraceptive risks. No indication for diabetes screening before initiating contraception. No proven short or long-term effects of hormonal contraception on glucose metabolism. US MEC 2024 classifications for diabetes: Non-hormonal (barrier methods, copper IUD): category 1 for all diabetes. LNG-IUD, implant, progestin-only pill: category 2 (advantages outweigh risks) — generally safe even with vascular disease. DMPA: category 2 for uncomplicated diabetes; category 3 for diabetes with nephropathy/retinopathy/neuropathy or >20 years duration (risks may outweigh benefits). Combined hormonal contraception (CHC): category 3-4 for diabetes with vascular disease — avoid. CHC concern: theoretical impact on glucose metabolism; also cardiovascular risk with vascular complications. Highly reliable options for this patient: LNG-IUD or implant (both category 2 even with nephropathy, highly effective, long-acting). Key principle: importance of preventing unintended pregnancy in poorly controlled diabetes overrides minor theoretical risks of progestin-only methods."},
+
+  // ── OFFICE PRACTICE ──────────────────────────────────────────────────────────
+  {id:"dm_surg",cat:"Office Practice",title:"Prevention of Complications: Diabetes and Surgery",
+   vignette:"A 58-year-old woman with Type 2 diabetes on metformin and insulin glargine is scheduled for an elective laparoscopic hysterectomy. Her HbA1c drawn last week is 9.2%. Her BMI is 38.",
+   question:"How do you approach her preoperative optimization?",
+   content:"HbA1c within 3 months of surgery. Consider postponing elective surgery if HbA1c 8% or more. Surgical stress causes insulin resistance and hyperglycemia. Maintain normothermia, hypothermia causes insulin resistance and poor wound healing. Gastroparesis: preoperative metoclopramide, minimize opioids. Antibiotic prophylaxis weight-adjusted. Perioperative glucose targets: 140-180 mg/dL."},
+
+  {id:"copd",cat:"Office Practice",title:"Perioperative Management: COPD and Asthma",
+   vignette:"A 67-year-old woman with GOLD Stage II COPD and 40 pack-year smoking history is scheduled for a laparoscopic salpingo-oophorectomy. She uses a daily LABA/ICS inhaler and albuterol PRN. She had a COPD exacerbation requiring oral steroids 3 months ago.",
+   question:"What is your preoperative pulmonary risk assessment and how do you optimize her?",
+   content:"Postoperative pulmonary complications: 5-10% overall; up to 40% pneumonia and 70% atelectasis in poorly controlled COPD/asthma. No routine PFTs/ABG/CXR for well-controlled disease. Preop: smoking cessation 8 weeks or more before; delay elective surgery 2-3 weeks for active URI. Intraop: beta agonists 30 min before intubation; stress-dose steroids if prednisone 20 mg/day or more for 3 or more weeks in past 6 months. Postop: early ambulation, incentive spirometry, CPAP for OSA."},
+
+  {id:"anticoag",cat:"Office Practice",title:"Perioperative Management of Anticoagulation",
+   vignette:"A 64-year-old woman with a mechanical mitral valve replacement and chronic atrial fibrillation is scheduled for a laparoscopic myomectomy. She is on warfarin with a therapeutic INR of 2.8.",
+   question:"How do you manage her anticoagulation perioperatively?",
+   content:"Mechanical heart valve: cardiologist consultation mandatory. Warfarin: stop 5 days before surgery; check INR 1-2 days before. Therapeutic LMWH: stop 24 hrs before. IV UFH: stop 6 hrs before. Restart warfarin 12-24 hrs postop. DOACs: no bridging generally. High risk: stop 2 days before, restart 2 days after. Emergent surgery: Vit K antagonist give IV Vit K; DOAC give reversal agents (PCC, idarucizumab, andexanet-alpha)."},
+
+  {id:"equity",cat:"Office Practice",title:"Addressing Health Disparities in Obstetric Care",
+   vignette:"A 31-year-old Black woman at 32 weeks presents after transferring her care. She reports that at her prior practice her complaints of severe headaches and visual changes 2 weeks ago were documented as anxiety and she was sent home without a blood pressure check. Her BP today is 152/98.",
+   question:"How do you approach this encounter and what does her experience reflect about obstetric care disparities?",
+   content:"Significant inequities in obstetric outcomes persist despite technology. Disproportionate burden on Black and Indigenous birthing people. Structural and social factors drive inequities, not individual biological factors. Recommendations: confront legacy of reproductive injustice; elicit and center patient needs via active listening and shared decision-making; support collaborative models with midwives and doulas; promote equitable policy: maternal mortality review, 3+ months parental leave, Medicaid through 12 months postpartum. Physicians must take accountability for system inadequacies."},
+
+  {id:"urodyn",cat:"Office Practice",title:"Urodynamics: Indications and Interpretation",
+   vignette:"A 58-year-old G4P4 presents with mixed urinary incontinence: she leaks with coughing and sneezing but also has urgency episodes. UA is negative, PVR is 45 mL, and she demonstrates leakage on Valsalva in the office. She has never had pelvic surgery.",
+   question:"Does this patient require urodynamic testing before you recommend treatment?",
+   content:"Uncomplicated SUI (PVR <150, negative UA, positive stress test): NO urodynamics needed before surgery. Indications for urodynamics: unclear diagnosis, failure of initial treatment, prior pelvic floor surgery. Uroflowmetry: normal about 20 mL/sec. Voiding dysfunction: flow <15 mL/sec with retention >200 mL. Cystometrography: Pdet = Pves minus Pabd. VLPP <60 cm H2O = intrinsic sphincter deficiency (ISD). Pressures >60 = urethral hypermobility. Max urethral closing pressure <20 cm H2O = ISD."},
+
+  {id:"obese",cat:"Office Practice",title:"Surgery in Morbidly Obese Patients",
+   vignette:"A 46-year-old with BMI of 54 and OSA on CPAP is scheduled for laparoscopic hysterectomy for endometrial hyperplasia with atypia. She has poorly controlled hypertension and Type 2 diabetes. She forgot to bring her CPAP machine.",
+   question:"What is your preoperative assessment and how does her obesity affect your perioperative planning?",
+   content:"Address implicit bias. OSA: increased risk for oxygen desaturation, acute respiratory failure, postop cardiac events. VTE prophylaxis: SCDs plus LMWH for high risk. Antibiotic dosing: 2g cefazolin for patients over 80 kg; 3g for over 120 kg. Umbilicus migrates caudally: consider left upper quadrant entry. Avoid incisions in panniculus folds. Postop: early ambulation, incentive spirometry, extended VTE prophylaxis. LMWH 2-4 weeks for cancer patients, prior VTE, thrombophilia, age over 60."},
+
+  {id:"htn",cat:"Office Practice",title:"Surgical Management of Patients with Hypertension",
+   vignette:"A 61-year-old on lisinopril and amlodipine presents for preoperative evaluation before elective laparoscopic BSO. Her BP today is 164/102. She admits to taking her medications inconsistently.",
+   question:"How do you assess her cardiovascular risk and is it safe to proceed to surgery?",
+   content:"Well-controlled HTN = minor risk; should NOT delay surgery. Postpone if: systolic BP >180, diastolic >110, untreated comorbidities. Anesthesia induction raises systolic up to 90 mmHg in untreated patients. Continue antihypertensives; take day of surgery with sip of water. ACE inhibitors/ARBs: omit day of surgery (cause intraop hypotension); restart within 48 hrs. Abrupt beta-blocker cessation causes rebound HTN. Poor functional capacity less than 4 METs: pharmacologic stress testing."},
+
+  {id:"trauma",cat:"Office Practice",title:"Trauma-Informed Care in Gynecology Clinics",
+   vignette:"A 38-year-old new patient presents for an annual exam and Pap smear. When you mention the pelvic exam, she becomes visibly tense and tearful and says she has put this off for 5 years. She discloses a history of sexual assault.",
+   question:"How do you approach this encounter?",
+   content:"SAMHSA: trauma from events experienced as physically or emotionally harmful with lasting adverse effects. About 83% of patients have experienced 1 or more traumatic events. Gynecologic exam may be particularly challenging and lead to avoidance of care. TIC: delivery approach that understands trauma impact; emphasizes safety; focuses on helping survivors regain control. SAMHSA 4 R's: Realize, Recognize, Respond, Resist re-traumatization. 6 Key principles: Safety; Trustworthiness and transparency; Peer support; Collaboration and mutuality; Empowerment, voice, and choice; Cultural, historical, and gender issues."},
+
+  {id:"wound_csection",cat:"Office Practice",title:"Wound Complications of Cesarean Delivery",
+   vignette:"A 34-year-old G3P3 with BMI 41 and Type 2 diabetes presents to clinic POD 7 after a primary cesarean for arrest of dilation. She has increasing pain, erythema around her Pfannenstiel incision, and serous discharge. Temperature is 38.2°C.",
+   question:"How do you assess and manage her wound complication?",
+   content:"Wound complication prevention: weight-based prophylactic antibiotics within 1 hour before incision; add azithromycin when indicated; hair removal with clippers (not shaving); skin and vaginal cleansing; preoperative shower for elective cases. Perioperative reduction factors: hand hygiene, sterile technique, shorter operative time, hemostasis, normothermia, oxygenation, glycemic control. Repeat antibiotic dosing: surgical duration >4 hours or blood loss >1500 mL. Subcutaneous closure: reduces complications when >2 cm adipose tissue. Subcuticular closure superior to staples. Assessment of wound complication: inspect for separation, fascial integrity, erythema, warmth, disproportionate pain, drainage (pus/blood/serous). Probe with sterile Q-tip to determine defect size and confirm fascial integrity. Types: seroma (fluid collection, no signs of infection), hematoma (blood collection), superficial wound infection (erythema, induration, purulent drainage). Management: infected wound — open, irrigate, debride, pack; antibiotics if cellulitis. Seromas: usually observe unless large. Hematomas: drain if symptomatic. Necrotizing fasciitis (rare but fatal): pain out of proportion, gray/necrotic tissue, crepitus — emergency surgical debridement + broad-spectrum antibiotics. Vacuum-assisted wound closure (VAC) for large open wounds."}
+];
+
+const CC = {
+  "Obstetrics":{"main":"#b45309","light":"#fef3c7","border":"#fde68a","dot":"#d97706"},
+  "Gynecology":{"main":"#0f766e","light":"#f0fdf4","border":"#bbf7d0","dot":"#10b981"},
+  "Office Practice":{"main":"#1d4ed8","light":"#eff6ff","border":"#bfdbfe","dot":"#3b82f6"}
+};
+
+const FOLLOWUP_SYS = `You are an ABOG oral board examiner conducting a structured oral examination. The opening clinical vignette has already been presented to the candidate.
+
+STRICT RULES — follow exactly every turn:
+
+1. FEEDBACK FIRST (1-2 sentences): Start every reply with specific, honest feedback on the candidate's answer. Call out what was correct, what was incomplete, what was missing, or what was wrong. Be direct — this is a high-stakes exam.
+
+2. FOLLOW-UP QUESTION (1 sentence): Then ask exactly ONE focused follow-up question. Never ask two questions at once. Probe with what-if scenarios: change a vital sign, alter gestational age, add a contraindication, introduce a complication.
+
+3. FORMAT: Use this exact structure every time:
+   💬 [Feedback on their answer]
+   ❓ [One follow-up question]
+
+4. After the candidate has answered 5 questions total, replace the follow-up question with a 2-3 sentence overall performance summary: what they did well and what to improve for the real exam.
+
+5. Never lecture beyond the feedback. Never volunteer information outside the feedback line.
+
+Topic knowledge base:
+{CONTENT}
+
+Opening vignette already shown to candidate:
+{VIGNETTE}`;
+
+const VOICE_SYS = `You are an ABOG oral board communication coach. Evaluate the spoken response on 5 dimensions (score 1-10 each): Clarity & Organization, Confidence & Decisiveness, Clinical Vocabulary, Completeness, Exam Readiness. Return ONLY valid JSON with no markdown: {"scores":{"clarity":N,"confidence":N,"vocabulary":N,"completeness":N,"examReadiness":N},"strengths":["...","..."],"improvements":["...","..."],"overallScore":N,"verdict":"..."}`;
+
+var _savedKey = "";
+try { _savedKey = localStorage.getItem("abog_api_key") || ""; } catch(e){}
+let S = {
+  phase: _savedKey ? "menu" : "apikey", apiKey: _savedKey, apiKeyInput:"",
+  filterCat:"All", topic:null,
+  messages:[], input:"", loading:false, sessionCount:0,
+  isRecording:false, liveText:"", recSecs:0,
+  assessment:null, showAssess:false, assessing:false, voiceError:""
+};
+let recognition=null, recTimer=null, finalTxt="";
+function setState(patch){ S=Object.assign({},S,patch); draw(); }
+
+async function callAPI(system, messages, maxTokens) {
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "x-api-key": S.apiKey,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body:JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:maxTokens||400, system:system, messages:messages})
+  });
+  const d = await r.json();
+  if(d.error) throw new Error(d.error.message || JSON.stringify(d.error));
+  return (d.content && d.content[0] && d.content[0].text) ? d.content[0].text : "";
+}
+
+function startSession(id) {
+  const topic = TOPICS.find(function(t){ return t.id===id; });
+  const opening = topic.vignette + "\n\n" + topic.question;
+  setState({
+    phase:"session", topic:topic,
+    messages:[{role:"examiner", text:opening}],
+    loading:false, assessment:null, showAssess:false, input:"", voiceError:"",
+    sessionCount:S.sessionCount+1
+  });
+  setTimeout(function(){ var el=document.getElementById("txtInput"); if(el) el.focus(); },100);
+}
+
+async function sendMsg() {
+  var text = S.input.trim();
+  if(!text || S.loading) return;
+  var updated = S.messages.concat([{role:"candidate",text:text}]);
+  setState({input:"", messages:updated, loading:true});
+  var sys = FOLLOWUP_SYS.replace("{CONTENT}", S.topic.content).replace("{VIGNETTE}", S.topic.vignette + " " + S.topic.question);
+  var apiMsgs = updated.map(function(m){
+    return {role: m.role==="examiner" ? "assistant" : "user", content: m.text};
+  });
+  if(apiMsgs[0] && apiMsgs[0].role==="assistant") {
+    apiMsgs.unshift({role:"user", content:"[Vignette presented. Awaiting candidate response.]"});
+  }
+  try {
+    var reply = await callAPI(sys, apiMsgs, 400);
+    setState({messages:updated.concat([{role:"examiner",text:reply}]), loading:false});
+  } catch(e) {
+    setState({messages:updated.concat([{role:"examiner",text:"[API error: "+e.message+"]"}]), loading:false});
+  }
+  setTimeout(function(){ var el=document.getElementById("txtInput"); if(el) el.focus(); },50);
+}
+
+function startRec() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ setState({voiceError:"Speech recognition requires Chrome or Edge."}); return; }
+  finalTxt="";
+  setState({isRecording:true, recSecs:0, voiceError:"", assessment:null, showAssess:false});
+  recognition = new SR();
+  recognition.continuous=true; recognition.interimResults=true; recognition.lang="en-US";
+  recognition.onresult = function(e) {
+    var interim="";
+    for(var i=e.resultIndex;i<e.results.length;i++){
+      if(e.results[i].isFinal) finalTxt+=e.results[i][0].transcript+" ";
+      else interim=e.results[i][0].transcript;
+    }
+    var el=document.getElementById("liveTextEl");
+    if(el) el.textContent=(finalTxt+interim).slice(-120);
+  };
+  recognition.onerror = function(e) {
+    if(e.error==="not-allowed") setState({voiceError:"Microphone access denied. Click the lock icon in your browser address bar and allow microphone."});
+    else setState({voiceError:"Recording error: "+e.error});
+    stopRec(true);
+  };
+  recognition.onend = function() { if(S.isRecording){ try{recognition.start();}catch(e){} } };
+  try {
+    recognition.start();
+    var recStart=Date.now();
+    recTimer = setInterval(function(){
+      var secs=Math.floor((Date.now()-recStart)/1000);
+      var el=document.getElementById("recTimerEl");
+      if(el) el.textContent="Recording "+fmtTime(secs);
+    }, 1000);
+  } catch(e) {
+    setState({voiceError:"Could not start recording.", isRecording:false});
+  }
+}
+
+function stopRec(fromErr) {
+  clearInterval(recTimer);
+  if(recognition){ try{recognition.stop();}catch(e){} recognition=null; }
+  var spoken = finalTxt.trim();
+  setState({isRecording:false});
+  if(spoken && !fromErr){ setState({input:spoken}); runAssess(spoken); }
+}
+
+async function runAssess(spoken) {
+  if(spoken.length<15) return;
+  setState({assessing:true});
+  try {
+    var ctx = S.messages.slice(-2).map(function(m){ return (m.role==="examiner"?"Examiner: ":"Candidate: ")+m.text; }).join("\n");
+    var reply = await callAPI(VOICE_SYS,[{role:"user",content:"Topic: "+S.topic.title+"\nContext:\n"+ctx+"\n\nSpoken response:\n"+spoken}],600);
+    var clean = reply.replace(/```json|```/g,"").trim();
+    var parsed = JSON.parse(clean);
+    setState({assessment:parsed, showAssess:true, assessing:false});
+  } catch(e){ setState({assessing:false}); }
+}
+
+function fmtTime(s){ return Math.floor(s/60)+":"+(s%60<10?"0":"")+s%60; }
+
+function e(tag, attrs, children) {
+  var el = document.createElement(tag);
+  if(attrs) Object.keys(attrs).forEach(function(k){
+    if(k==="style" && typeof attrs[k]==="object") Object.assign(el.style, attrs[k]);
+    else if(k.startsWith("on")) el[k]=attrs[k];
+    else el.setAttribute(k, attrs[k]);
+  });
+  if(children) {
+    (Array.isArray(children)?children:[children]).forEach(function(c){
+      if(c===null||c===undefined) return;
+      if(typeof c==="string") el.appendChild(document.createTextNode(c));
+      else el.appendChild(c);
+    });
+  }
+  return el;
+}
+
+function draw() {
+  var root = document.getElementById("root");
+  if(!root) return;
+  root.innerHTML = "";
+  if(S.phase==="apikey") drawApiKey(root);
+  else if(S.phase==="menu") drawMenu(root);
+  else drawSession(root);
+}
+
+function drawApiKey(root) {
+  var wrap = e("div",{style:{minHeight:"100vh",background:"#fff",display:"flex",alignItems:"center",justifyContent:"center",padding:"24px"}});
+  var card = e("div",{style:{maxWidth:"440px",width:"100%",border:"1.5px solid #e5e7eb",borderRadius:"14px",padding:"40px",boxShadow:"0 4px 24px rgba(0,0,0,0.06)"}});
+  card.appendChild(e("div",{style:{display:"inline-flex",alignItems:"center",background:"#fef9f0",border:"1px solid #fde68a",borderRadius:"20px",padding:"4px 14px",marginBottom:"20px"}},
+    e("span",{style:{fontSize:"12px",color:"#92400e",letterSpacing:"0.08em"}},"SASGOG Pearls of Excellence")
+  ));
+  card.appendChild(e("h1",{style:{fontSize:"1.6rem",fontWeight:"400",color:"#111827",marginBottom:"8px"}},"ABOG Oral Exam Simulator"));
+  card.appendChild(e("p",{style:{fontSize:"14px",color:"#6b7280",lineHeight:"1.6",marginBottom:"28px"}},"Enter your Anthropic API key to begin. The key is saved locally in your browser so you only need to enter it once."));
+  card.appendChild(e("label",{style:{fontSize:"13px",fontWeight:"600",color:"#374151",display:"block",marginBottom:"6px"}},"Anthropic API Key"));
+  var input = e("input",{type:"password",placeholder:"sk-ant-...",style:{width:"100%",padding:"10px 14px",border:"1.5px solid #e5e7eb",borderRadius:"8px",fontSize:"14px",outline:"none",color:"#1f2937",marginBottom:"8px",boxSizing:"border-box"}});
+  input.value = S.apiKeyInput || "";
+  input.onfocus = function(){ input.style.borderColor="#b45309"; };
+  input.onblur = function(){ input.style.borderColor="#e5e7eb"; };
+  input.oninput = function(){ S.apiKeyInput = input.value; };
+  input.onkeydown = function(ev){ if(ev.key==="Enter") submitKey(); };
+  card.appendChild(input);
+  card.appendChild(e("p",{style:{fontSize:"12px",color:"#9ca3af",marginBottom:"20px"}},"Get your key at console.anthropic.com"));
+  var btn = e("button",{style:{width:"100%",padding:"11px",background:"#b45309",border:"none",borderRadius:"8px",color:"#fff",fontSize:"15px",fontWeight:"600",cursor:"pointer"},onclick:submitKey},"Start Exam →");
+  card.appendChild(btn);
+  function submitKey() {
+    var key = (S.apiKeyInput||"").trim();
+    if(!key.startsWith("sk-")) { input.style.borderColor="#dc2626"; input.placeholder="Must start with sk-ant-..."; return; }
+    try { localStorage.setItem("abog_api_key", key); } catch(e){}
+    setState({apiKey:key, phase:"menu"});
+  }
+  wrap.appendChild(card);
+  root.appendChild(wrap);
+  setTimeout(function(){ input.focus(); }, 50);
+}
+
+function drawMenu(root) {
+  var s = S;
+  var cats = ["All","Obstetrics","Gynecology","Office Practice"];
+  var filtered = s.filterCat==="All" ? TOPICS : TOPICS.filter(function(t){ return t.cat===s.filterCat; });
+  var wrap = e("div",{style:{minHeight:"100vh",background:"#fff",padding:"40px 24px"}});
+  var inner = e("div",{style:{maxWidth:"980px",margin:"0 auto"}});
+  inner.appendChild(e("div",{style:{display:"inline-flex",alignItems:"center",background:"#fef9f0",border:"1px solid #fde68a",borderRadius:"20px",padding:"4px 14px",marginBottom:"18px"}},
+    e("span",{style:{fontSize:"12px",color:"#92400e",letterSpacing:"0.08em"}},"SASGOG Pearls of Excellence")
+  ));
+  var h1 = e("h1",{style:{fontSize:"2.4rem",fontWeight:"400",margin:"0 0 10px",color:"#111827",lineHeight:"1.2"}},"ABOG Oral Exam ");
+  h1.appendChild(e("em",{style:{color:"#b45309"}},"Simulator"));
+  inner.appendChild(h1);
+  inner.appendChild(e("p",{style:{color:"#6b7280",fontSize:"15px",maxWidth:"520px",lineHeight:"1.6",margin:"0 0 28px"}},
+    "Select a topic. A real patient vignette will appear and you respond as you would in the oral boards exam."
+  ));
+  var filterRow = e("div",{style:{display:"flex",gap:"10px",marginBottom:"14px",flexWrap:"wrap"}});
+  cats.forEach(function(cat) {
+    var active = s.filterCat===cat;
+    var cc = cat==="All" ? null : CC[cat];
+    var btn = e("button",{
+      style:{padding:"7px 18px",background:active?(cc?cc.light:"#f3f4f6"):"transparent",border:"1.5px solid "+(active?(cc?cc.border:"#d1d5db"):"#e5e7eb"),borderRadius:"20px",fontSize:"13px",color:active?(cc?cc.main:"#374151"):"#6b7280",fontWeight:active?"600":"400",cursor:"pointer"},
+      onclick:function(){ setState({filterCat:cat}); }
+    });
+    var count = cat==="All" ? TOPICS.length : TOPICS.filter(function(t){ return t.cat===cat; }).length;
+    btn.textContent = cat==="All" ? "All topics ("+count+")" : cat+" · "+count;
+    filterRow.appendChild(btn);
+  });
+  inner.appendChild(filterRow);
+  var grid = e("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:"10px"}});
+  filtered.forEach(function(topic) {
+    var cc = CC[topic.cat];
+    var card = e("button",{style:{background:"#fafafa",border:"1.5px solid #e5e7eb",borderRadius:"10px",padding:"16px 18px",cursor:"pointer",textAlign:"left",transition:"all 0.15s",width:"100%"},onclick:function(){ startSession(topic.id); }});
+    card.onmouseover = function(){ card.style.background=cc.light; card.style.borderColor=cc.border; card.style.transform="translateY(-1px)"; };
+    card.onmouseout = function(){ card.style.background="#fafafa"; card.style.borderColor="#e5e7eb"; card.style.transform="none"; };
+    var dotRow = e("div",{style:{display:"flex",alignItems:"center",gap:"6px",marginBottom:"8px"}},[
+      e("div",{style:{width:"7px",height:"7px",borderRadius:"50%",background:cc.dot}}),
+      e("span",{style:{fontSize:"11px",color:cc.main,fontWeight:"600",letterSpacing:"0.06em",textTransform:"uppercase"}},topic.cat)
+    ]);
+    card.appendChild(dotRow);
+    card.appendChild(e("div",{style:{fontSize:"14px",color:"#1f2937",fontWeight:"500",lineHeight:"1.45"}},topic.title));
+    card.appendChild(e("div",{style:{marginTop:"10px",fontSize:"11px",color:"#9ca3af"}},"▶ Begin session"));
+    grid.appendChild(card);
+  });
+  inner.appendChild(grid);
+  if(s.sessionCount>0) {
+    inner.appendChild(e("div",{style:{marginTop:"28px",fontSize:"13px",color:"#9ca3af",textAlign:"center"}},s.sessionCount+" session"+(s.sessionCount!==1?"s":"")+" completed this visit"));
+  }
+  wrap.appendChild(inner);
+  root.appendChild(wrap);
+}
+
+function drawSession(root) {
+  var s = S;
+  var c = CC[s.topic.cat];
+  var container = e("div",{style:{display:"flex",flexDirection:"column",height:"100vh"}});
+  // Header
+  var hdr = e("div",{style:{padding:"12px 24px",borderBottom:"1.5px solid #e5e7eb",display:"flex",alignItems:"center",justifyContent:"space-between",background:"#fff",flexShrink:"0"}});
+  var backBtn = e("button",{style:{background:"none",border:"1.5px solid #e5e7eb",color:"#6b7280",borderRadius:"6px",padding:"5px 14px",fontSize:"13px",cursor:"pointer"},onclick:function(){ setState({phase:"menu"}); }},"\u2190 Topics");
+  var topicInfo = e("div",null,[
+    e("div",{style:{display:"flex",alignItems:"center",gap:"6px",marginBottom:"2px"}},[
+      e("div",{style:{width:"7px",height:"7px",borderRadius:"50%",background:c.dot}}),
+      e("span",{style:{fontSize:"11px",color:c.main,fontWeight:"600",letterSpacing:"0.06em",textTransform:"uppercase"}},s.topic.cat)
+    ]),
+    e("div",{style:{fontSize:"14px",color:"#1f2937",fontWeight:"500"}},s.topic.title)
+  ]);
+  var hdrLeft = e("div",{style:{display:"flex",alignItems:"center",gap:"14px"}},[backBtn, topicInfo]);
+  var respCount = s.messages.filter(function(m){ return m.role==="candidate"; }).length;
+  var hdrRight = e("div",{style:{display:"flex",alignItems:"center",gap:"10px"}});
+  if(s.assessment && !s.showAssess) {
+    hdrRight.appendChild(e("button",{style:{background:"#f0fdf4",border:"1.5px solid #bbf7d0",color:"#059669",borderRadius:"6px",padding:"5px 14px",fontSize:"12px",cursor:"pointer"},onclick:function(){ setState({showAssess:true}); }},"📊 Voice Score"));
+  }
+  hdrRight.appendChild(e("div",{style:{fontSize:"12px",color:"#9ca3af"}},respCount+" answer"+(respCount!==1?"s":"")));
+  hdr.appendChild(hdrLeft); hdr.appendChild(hdrRight);
+  container.appendChild(hdr);
+  // Chat
+  var chat = e("div",{id:"chatArea",style:{flex:"1",overflowY:"auto",padding:"24px 0"}});
+  s.messages.forEach(function(msg) {
+    var isE = msg.role==="examiner";
+    var msgWrap = e("div",{style:{padding:"8px 24px",maxWidth:"820px",width:"100%",margin:"0 auto"}});
+    var row = e("div",{style:{display:"flex",gap:"12px",flexDirection:isE?"row":"row-reverse"}});
+    var avatar = e("div",{style:{width:"34px",height:"34px",borderRadius:"50%",flexShrink:"0",background:isE?c.light:"#f3f4f6",border:"1.5px solid "+(isE?c.border:"#e5e7eb"),display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12px",fontWeight:"700",color:isE?c.main:"#6b7280"}},isE?"E":"C");
+    var msgInner = e("div",{style:{flex:"1",maxWidth:"88%"}});
+    msgInner.appendChild(e("div",{style:{fontSize:"11px",fontWeight:"600",letterSpacing:"0.05em",textTransform:"uppercase",color:isE?c.main:"#6b7280",marginBottom:"5px",textAlign:isE?"left":"right"}},isE?"Examiner":"Candidate"));
+    msgInner.appendChild(e("div",{style:{background:isE?c.light:"#f9fafb",border:"1.5px solid "+(isE?c.border:"#e5e7eb"),borderRadius:isE?"3px 14px 14px 14px":"14px 3px 14px 14px",padding:"13px 17px",fontSize:"15px",lineHeight:"1.75",color:"#1f2937",whiteSpace:"pre-wrap"}},msg.text));
+    row.appendChild(avatar); row.appendChild(msgInner);
+    msgWrap.appendChild(row); chat.appendChild(msgWrap);
+  });
+  if(s.loading) {
+    var dw = e("div",{style:{padding:"6px 24px",maxWidth:"820px",margin:"0 auto",width:"100%"}});
+    var dr = e("div",{style:{display:"flex",gap:"12px"}});
+    dr.appendChild(e("div",{style:{width:"34px",height:"34px",borderRadius:"50%",flexShrink:"0",background:c.light,border:"1.5px solid "+c.border,display:"flex",alignItems:"center",justifyContent:"center",fontSize:"12px",fontWeight:"700",color:c.main}},"E"));
+    var db = e("div",{style:{background:c.light,border:"1.5px solid "+c.border,borderRadius:"3px 14px 14px 14px",padding:"14px 20px",display:"flex",gap:"6px",alignItems:"center"}});
+    [0,1,2].forEach(function(j){ db.appendChild(e("div",{style:{width:"7px",height:"7px",borderRadius:"50%",background:c.dot,animation:"dot 1.2s "+(j*0.2)+"s infinite"}})); });
+    dr.appendChild(db); dw.appendChild(dr); chat.appendChild(dw);
+  }
+  chat.appendChild(e("div",{id:"chatEnd"}));
+  container.appendChild(chat);
+  // Assessment panel
+  if(s.showAssess && s.assessment) {
+    var a = s.assessment;
+    var sc = a.scores || {};
+    var ov = parseFloat(a.overallScore || 0);
+    var ovc = ov>=7?"#059669":ov>=5?"#d97706":"#dc2626";
+    var panel = e("div",{style:{borderTop:"1.5px solid #d1fae5",background:"#f0fdf4",padding:"18px 24px",flexShrink:"0",maxHeight:"300px",overflowY:"auto"}});
+    var panelInner = e("div",{style:{maxWidth:"820px",margin:"0 auto"}});
+    var ph = e("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"14px"}});
+    ph.appendChild(e("div",{style:{display:"flex",alignItems:"center",gap:"12px"}},[e("span",{style:{fontSize:"13px",fontWeight:"600",color:"#065f46"}},"🎧 Voice Assessment"),e("span",{style:{fontSize:"18px",fontWeight:"700",color:ovc}},ov.toFixed(1)+"/10")]));
+    ph.appendChild(e("button",{style:{background:"none",border:"none",color:"#9ca3af",fontSize:"18px",cursor:"pointer"},onclick:function(){ setState({showAssess:false}); }},"×"));
+    panelInner.appendChild(ph);
+    var sg = e("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 40px",marginBottom:"14px"}});
+    function makeBar(label, val) {
+      var col = val>=7?"#059669":val>=5?"#d97706":"#dc2626";
+      var row = e("div",{style:{marginBottom:"10px"}});
+      row.appendChild(e("div",{style:{display:"flex",justifyContent:"space-between",marginBottom:"4px"}},[e("span",{style:{fontSize:"12px",color:"#6b7280"}},label),e("span",{style:{fontSize:"12px",fontWeight:"700",color:col}},val+"/10")]));
+      var track = e("div",{style:{height:"5px",background:"#e5e7eb",borderRadius:"3px",overflow:"hidden"}});
+      track.appendChild(e("div",{style:{height:"100%",width:Math.round(val*10)+"%",background:col,borderRadius:"3px"}}));
+      row.appendChild(track);
+      return row;
+    }
+    sg.appendChild(e("div",null,[makeBar("Clarity & Organization",sc.clarity||0),makeBar("Confidence & Decisiveness",sc.confidence||0),makeBar("Clinical Vocabulary",sc.vocabulary||0)]));
+    sg.appendChild(e("div",null,[makeBar("Completeness",sc.completeness||0),makeBar("Exam Readiness",sc.examReadiness||0)]));
+    panelInner.appendChild(sg);
+    var fg = e("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"16px",marginBottom:"12px"}});
+    var strDiv = e("div"); strDiv.appendChild(e("div",{style:{fontSize:"11px",fontWeight:"700",color:"#059669",textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"6px"}},"✓ Strengths"));
+    (a.strengths||[]).forEach(function(s){ strDiv.appendChild(e("div",{style:{fontSize:"12.5px",color:"#374151",lineHeight:"1.5",marginBottom:"4px"}},"• "+s)); });
+    var impDiv = e("div"); impDiv.appendChild(e("div",{style:{fontSize:"11px",fontWeight:"700",color:"#d97706",textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:"6px"}},"△ Improve"));
+    (a.improvements||[]).forEach(function(s){ impDiv.appendChild(e("div",{style:{fontSize:"12.5px",color:"#374151",lineHeight:"1.5",marginBottom:"4px"}},"• "+s)); });
+    fg.appendChild(strDiv); fg.appendChild(impDiv);
+    panelInner.appendChild(fg);
+    if(a.verdict) panelInner.appendChild(e("div",{style:{fontSize:"12.5px",color:"#6b7280",fontStyle:"italic",borderTop:"1px solid #d1fae5",paddingTop:"10px"}},"Verdict: \""+a.verdict+"\""));
+    panel.appendChild(panelInner);
+    container.appendChild(panel);
+  }
+  // Input area
+  var inputArea = e("div",{style:{padding:"14px 24px",borderTop:"1.5px solid #e5e7eb",background:"#fff",flexShrink:"0"}});
+  var inputInner = e("div",{style:{maxWidth:"820px",margin:"0 auto"}});
+  if(s.voiceError) inputInner.appendChild(e("div",{style:{marginBottom:"10px",padding:"8px 14px",background:"#fef2f2",border:"1px solid #fecaca",borderRadius:"8px",fontSize:"12.5px",color:"#dc2626"}},s.voiceError));
+  if(s.isRecording) {
+    var rb = e("div",{style:{marginBottom:"10px",padding:"10px 16px",background:"#fef2f2",border:"1.5px solid #fecaca",borderRadius:"8px",display:"flex",alignItems:"center",gap:"12px"}});
+    rb.appendChild(e("div",{style:{width:"10px",height:"10px",borderRadius:"50%",background:"#dc2626",animation:"pulse 0.8s infinite",flexShrink:"0"}}));
+    var ri = e("div",{style:{flex:"1"}});
+    ri.appendChild(e("div",{id:"recTimerEl",style:{fontSize:"12.5px",color:"#dc2626",fontWeight:"600"}},"Recording "+fmtTime(s.recSecs)));
+    if(true) ri.appendChild(e("div",{id:"liveTextEl",style:{fontSize:"12px",color:"#6b7280",marginTop:"3px",fontStyle:"italic"}},s.liveText?s.liveText.slice(-120):""));
+    rb.appendChild(ri);
+    rb.appendChild(e("button",{style:{background:"#dc2626",border:"none",color:"#fff",borderRadius:"6px",padding:"5px 14px",fontSize:"12.5px",cursor:"pointer"},onclick:function(){ stopRec(false); }},"Stop"));
+    inputInner.appendChild(rb);
+  }
+  if(s.assessing) inputInner.appendChild(e("div",{style:{marginBottom:"10px",padding:"8px 14px",background:"#f0fdf4",border:"1px solid #bbf7d0",borderRadius:"8px",fontSize:"12.5px",color:"#059669"}},"Analyzing voice response…"));
+  var inputRow = e("div",{style:{display:"flex",gap:"8px",alignItems:"flex-end"}});
+  var micBtn = e("button",{style:{width:"44px",height:"44px",borderRadius:"10px",border:"1.5px solid "+(s.isRecording?"#fca5a5":"#e5e7eb"),background:s.isRecording?"#fef2f2":"#f9fafb",fontSize:"19px",flexShrink:"0",cursor:"pointer"},onclick:s.isRecording?function(){ stopRec(false); }:function(){ startRec(); }},s.isRecording?"⏹":"🎙");
+  if(s.loading) micBtn.disabled = true;
+  var textarea = e("textarea",{id:"txtInput",rows:"2",placeholder:s.isRecording?"Listening… press Stop when done":"Type your answer and press Enter to send (Shift+Enter for new line)",style:{flex:"1",background:"#f9fafb",border:"1.5px solid #e5e7eb",borderRadius:"10px",padding:"11px 15px",fontSize:"14px",resize:"none",outline:"none",lineHeight:"1.5",color:"#1f2937"}});
+  textarea.value = s.input;
+  textarea.onfocus = function(){ textarea.style.borderColor=c.border; };
+  textarea.onblur = function(){ textarea.style.borderColor="#e5e7eb"; };
+  textarea.oninput = function(){ S.input=textarea.value; };
+  textarea.onkeydown = function(ev){ if(ev.key==="Enter"&&!ev.shiftKey){ ev.preventDefault(); sendMsg(); } };
+  if(s.loading || s.isRecording) textarea.disabled = true;
+  var sendBtn = e("button",{style:{height:"44px",padding:"0 20px",background:(!s.input.trim()||s.loading||s.isRecording)?"#f3f4f6":c.main,border:"none",borderRadius:"10px",color:(!s.input.trim()||s.loading||s.isRecording)?"#9ca3af":"#fff",fontSize:"14px",fontWeight:"600",cursor:"pointer"},onclick:function(){ sendMsg(); }},"Send →");
+  if(!s.input.trim()||s.loading||s.isRecording) sendBtn.disabled=true;
+  inputRow.appendChild(micBtn); inputRow.appendChild(textarea); inputRow.appendChild(sendBtn);
+  inputInner.appendChild(inputRow);
+  inputInner.appendChild(e("div",{style:{marginTop:"6px",fontSize:"11.5px",color:"#9ca3af"}},"🎙 Press mic to speak — voice responses get AI coaching feedback"));
+  inputArea.appendChild(inputInner);
+  container.appendChild(inputArea);
+  root.appendChild(container);
+  setTimeout(function(){ var el=document.getElementById("chatEnd"); if(el) el.scrollIntoView({behavior:"smooth"}); },50);
+}
+
+draw();
+</script>
+</body>
+</html>
